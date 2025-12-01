@@ -23,7 +23,11 @@
     events.forEach(ev=>{
       const li = document.createElement('li');
       li.className='event-item';
-      li.innerHTML = `<strong>${ev.title}</strong><br/><small>${ev.date} • ${ev.spots} spots</small><br/><button class="link-like" data-id="${ev.id}">Join</button>`;
+      const joined = JSON.parse(localStorage.getItem('joined')||'[]');
+      const isJoined = joined.includes(String(ev.id));
+      const btnText = isJoined ? 'Joined ✓' : 'Join';
+      const ariaPressed = isJoined ? 'true' : 'false';
+      li.innerHTML = `<strong>${ev.title}</strong><br/><small>${ev.date} • ${ev.spots} spots</small><br/><button class="link-like" data-id="${ev.id}" aria-pressed="${ariaPressed}">${btnText}</button>`;
       ul.appendChild(li);
     });
   }
@@ -52,14 +56,52 @@
 
   // Event delegation for join buttons
   function onEventListClick(e){
+    // Keep compatibility: this may be attached to the event list specifically
     if(e.target.matches('.link-like') && e.target.dataset.id){
-      const id = e.target.dataset.id;
-      e.target.textContent = 'Joined ✓';
-      e.target.setAttribute('aria-pressed','true');
-      // persist join state locally
-      const joined = JSON.parse(localStorage.getItem('joined')||'[]');
-      if(!joined.includes(id)) joined.push(id);
+      const id = String(e.target.dataset.id);
+      persistJoin(id);
+      updateJoinButtons(id);
+    }
+  }
+
+  // Persist join state (id as string)
+  function persistJoin(id){
+    const joined = JSON.parse(localStorage.getItem('joined')||'[]');
+    if(!joined.includes(id)){
+      joined.push(id);
       localStorage.setItem('joined', JSON.stringify(joined));
+    }
+  }
+
+  // Update any .link-like buttons or links on the page/popups
+  function updateJoinButtons(id){
+    // Update event list buttons
+    document.querySelectorAll(`.link-like[data-id=\"${id}\"]`).forEach(btn=>{
+      btn.textContent = 'Joined ✓';
+      btn.setAttribute('aria-pressed','true');
+    });
+  }
+
+  // Global click handler to catch join clicks in map popups (which are outside the event list)
+  function onGlobalClick(e){
+    const el = e.target.closest && e.target.closest('.link-like[data-id]');
+    if(el && el.dataset && el.dataset.id){
+      const id = String(el.dataset.id);
+      e.preventDefault();
+      persistJoin(id);
+      updateJoinButtons(id);
+      // If the clicked element is inside a Leaflet popup, close the popup for clarity
+      if(typeof L !== 'undefined'){
+        // Try to find a Leaflet popup container ancestor and close the popup via DOM interaction
+        const popup = el.closest('.leaflet-popup');
+        if(popup){
+          // find the map container and close all popups
+          const mapContainer = document.getElementById('leaflet-map');
+          if(mapContainer && mapContainer._leaflet_map_instance && mapContainer._leaflet_map_instance.closePopup){
+            mapContainer._leaflet_map_instance.closePopup();
+          }
+        }
+      }
     }
   }
 
@@ -99,6 +141,9 @@
     // Center map on the first sample event or fallback coordinates
     const center = sampleEvents.length ? [sampleEvents[0].lat, sampleEvents[0].lng] : [34.0, -118.5];
     const map = L.map('leaflet-map', {preferCanvas:true}).setView(center, 12);
+    // expose a small reference for popup closing helper
+    const mapDivRef = document.getElementById('leaflet-map');
+    mapDivRef._leaflet_map_instance = map;
 
     // OpenStreetMap tiles (no API key) — consider switching to a paid tile provider for production
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
