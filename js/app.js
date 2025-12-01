@@ -13,8 +13,8 @@
 
   // Minimal sample data + DOM wiring
   const sampleEvents = [
-    {id:1, title:'Beach Cleanup — North Cove', date:'Sat, 9 AM', spots:12},
-    {id:2, title:'Plastic Pickup — South Bay', date:'Sun, 10 AM', spots:8}
+    {id:1, title:'Beach Cleanup — North Cove', date:'Sat, 9 AM', spots:12, lat:34.0195, lng:-118.4912},
+    {id:2, title:'Plastic Pickup — South Bay', date:'Sun, 10 AM', spots:8, lat:33.9850, lng:-118.4695}
   ];
 
   function renderEvents(events){
@@ -83,8 +83,36 @@
 
   function initMap(){
     const mapEl = document.getElementById('map');
-    mapEl.innerHTML = '<div style="text-align:center;color:#074b49;padding:1rem">Map initialized — integrate your map library here.</div>';
-    // In production: load Mapbox/Leaflet script asynchronously and create map instance here.
+    // clear placeholder
+    mapEl.innerHTML = '';
+    // create a child div for Leaflet to manage (keeps styles isolated)
+    const mapDiv = document.createElement('div');
+    mapDiv.id = 'leaflet-map';
+    mapEl.appendChild(mapDiv);
+
+    // If Leaflet isn't available yet, show a message and try to load it dynamically
+    if(typeof L === 'undefined'){
+      mapDiv.innerHTML = '<div style="text-align:center;color:#074b49;padding:1rem">Map library not loaded yet.</div>';
+      return;
+    }
+
+    // Center map on the first sample event or fallback coordinates
+    const center = sampleEvents.length ? [sampleEvents[0].lat, sampleEvents[0].lng] : [34.0, -118.5];
+    const map = L.map('leaflet-map', {preferCanvas:true}).setView(center, 12);
+
+    // OpenStreetMap tiles (no API key) — consider switching to a paid tile provider for production
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Add markers from sampleEvents where coords exist
+    sampleEvents.forEach(ev => {
+      if(ev.lat && ev.lng){
+        const m = L.marker([ev.lat, ev.lng]).addTo(map);
+        m.bindPopup(`<strong>${ev.title}</strong><br/><small>${ev.date} • ${ev.spots} spots</small><br/><a href="#" data-id="${ev.id}" class="link-like">Join</a>`);
+      }
+    });
   }
 
   // Wire up UI
