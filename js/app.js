@@ -1,0 +1,107 @@
+// Basic interactivity and small performance helpers for ShoreSquad
+(function(){
+  'use strict';
+
+  // Utility: debounce
+  function debounce(fn, wait){
+    let t;
+    return function(...args){
+      clearTimeout(t);
+      t = setTimeout(()=>fn.apply(this,args), wait);
+    };
+  }
+
+  // Minimal sample data + DOM wiring
+  const sampleEvents = [
+    {id:1, title:'Beach Cleanup — North Cove', date:'Sat, 9 AM', spots:12},
+    {id:2, title:'Plastic Pickup — South Bay', date:'Sun, 10 AM', spots:8}
+  ];
+
+  function renderEvents(events){
+    const ul = document.getElementById('event-list');
+    ul.innerHTML = '';
+    events.forEach(ev=>{
+      const li = document.createElement('li');
+      li.className='event-item';
+      li.innerHTML = `<strong>${ev.title}</strong><br/><small>${ev.date} • ${ev.spots} spots</small><br/><button class="link-like" data-id="${ev.id}">Join</button>`;
+      ul.appendChild(li);
+    });
+  }
+
+  // Weather stub — replace with real API later
+  function fetchWeatherStub(){
+    return new Promise(resolve=>{
+      setTimeout(()=>resolve({temp:20, condition:'Breezy, light clouds', icon:'🌤️'}), 600);
+    });
+  }
+
+  function renderWeather(w){
+    const el = document.getElementById('weather');
+    el.innerHTML = `<strong>${w.icon} ${w.temp}°C</strong><div>${w.condition}</div>`;
+  }
+
+  // Small accessibility/time-saving helpers
+  function setYear(){
+    const y = new Date().getFullYear();
+    document.getElementById('year').textContent = y;
+  }
+
+  function createSample(){
+    renderEvents(sampleEvents);
+  }
+
+  // Event delegation for join buttons
+  function onEventListClick(e){
+    if(e.target.matches('.link-like') && e.target.dataset.id){
+      const id = e.target.dataset.id;
+      e.target.textContent = 'Joined ✓';
+      e.target.setAttribute('aria-pressed','true');
+      // persist join state locally
+      const joined = JSON.parse(localStorage.getItem('joined')||'[]');
+      if(!joined.includes(id)) joined.push(id);
+      localStorage.setItem('joined', JSON.stringify(joined));
+    }
+  }
+
+  // Example: lazy-init map when map is in viewport (performance)
+  function initMapWhenVisible(){
+    const mapEl = document.getElementById('map');
+    if(!('IntersectionObserver' in window)){
+      initMap();
+      return;
+    }
+    const io = new IntersectionObserver((entries, obs)=>{
+      entries.forEach(ent=>{
+        if(ent.isIntersecting){
+          initMap();
+          obs.disconnect();
+        }
+      });
+    },{rootMargin:'200px'});
+    io.observe(mapEl);
+  }
+
+  function initMap(){
+    const mapEl = document.getElementById('map');
+    mapEl.innerHTML = '<div style="text-align:center;color:#074b49;padding:1rem">Map initialized — integrate your map library here.</div>';
+    // In production: load Mapbox/Leaflet script asynchronously and create map instance here.
+  }
+
+  // Wire up UI
+  document.addEventListener('DOMContentLoaded',()=>{
+    setYear();
+    document.getElementById('create-sample').addEventListener('click', createSample);
+    document.getElementById('event-list').addEventListener('click', onEventListClick);
+    document.getElementById('find-cleanups').addEventListener('click', ()=>{ document.getElementById('map').scrollIntoView({behavior:'smooth'}); });
+
+    // load weather
+    fetchWeatherStub().then(renderWeather);
+
+    // lazy-init map
+    initMapWhenVisible();
+
+    // Performance tip demo: debounce window resize for heavy recalculations
+    window.addEventListener('resize', debounce(()=>{ /* heavy layout job here */ }, 250));
+  });
+
+})();

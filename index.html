@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="ShoreSquad — rally your crew, track weather, and run beach cleanups." />
+  <title>ShoreSquad</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <meta name="theme-color" content="#0B7A75" />
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <h1 id="brand">ShoreSquad</h1>
+      <nav aria-label="Main navigation">
+        <button id="create-event" class="btn">Create Cleanup</button>
+      </nav>
+    </div>
+  </header>
+
+  <main role="main">
+    <section class="hero container">
+      <h2>Rally your crew. Track weather. Clean the shore.</h2>
+      <p class="lead">Find nearby cleanups, check conditions, and join friends — all on one map.</p>
+      <div class="cta-row">
+        <button id="find-cleanups" class="btn primary">Find Cleanups</button>
+        <button id="learn-more" class="btn">How it works</button>
+      </div>
+    </section>
+
+    <section class="dashboard container" aria-label="Main dashboard">
+      <div id="map" class="map" role="region" aria-label="Map showing cleanups and weather">
+        <p class="map-placeholder">Map placeholder — integrate Mapbox/Leaflet here.</p>
+      </div>
+
+      <aside class="sidebar">
+        <div class="card weather" id="weather" aria-live="polite">Loading weather…</div>
+        <div class="card events" id="events">
+          <h3>Upcoming Cleanups</h3>
+          <ul id="event-list">
+            <li class="event-item">No events yet — click <button class="link-like" id="create-sample">Create sample</button></li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <small>&copy; <span id="year"></span> ShoreSquad — made for cleaner beaches.</small>
+    </div>
+  </footer>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>
